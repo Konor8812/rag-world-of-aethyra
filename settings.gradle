@@ -1,0 +1,4 @@
+rootProject.name = 'world-of-aethyra'
+include 'core'
+include 'index'
+

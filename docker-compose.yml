@@ -1,0 +1,65 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  core:
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+      target: ${DOCKER_BUILD_TARGET}
+      args:
+        MODULE: core
+    container_name: aethyra-core
+    depends_on:
+      - qdrant
+    ports:
+      - "8081:8080"
+    environment:
+      SERVER_PORT: 8080
+
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL}
+
+      QDRANT_HOST: ${QDRANT_HOST}
+      QDRANT_PORT: ${QDRANT_PORT}
+      QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME}
+      QDRANT_INITIALIZE_SCHEMA: "true"
+
+    restart: unless-stopped
+
+  index:
+    build:
+      context: .
+      dockerfile: index/Dockerfile
+      target: ${DOCKER_BUILD_TARGET}
+      args:
+        MODULE: index
+    container_name: aethyra-index
+    depends_on:
+      - qdrant
+    ports:
+      - "8082:8080"
+    environment:
+      SERVER_PORT: 8080
+
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL}
+
+      QDRANT_HOST: ${QDRANT_HOST}
+      QDRANT_PORT: ${QDRANT_PORT}
+      QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME}
+      QDRANT_INITIALIZE_SCHEMA: "true"
+
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:
